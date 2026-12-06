@@ -186,7 +186,8 @@ internal sealed class Igi2SoldiersSession(SoldierTable table, Igi2SoldiersOption
         content.Guest.FileSystem.RegisterDevice(scripts);
         Game.World.TerrainData? terrain = build.Loaded.Terrain is { IsUsable: true } usable ? usable : null;
 
-        // The models' solids follow Project I.G.I.'s collision of them as they move, and what rides them goes along.
+        // The models' solids follow Project I.G.I.'s collision of them as they move, and what rides them goes along; one it lets
+        // bodies through -- an open door, a hidden or destroyed object -- is out of the soldiers' level too.
         Dictionary<Game.World.WorldPlacement, Igi2RigidObject> solids = prepared?.Solids ?? [];
         Igi2CollisionWorld world = prepared?.World
             ?? Igi1CollisionWorld.Build(scene.Placements, terrain, static material => material, (object?)terrain ?? scene, solids);
@@ -197,9 +198,7 @@ internal sealed class Igi2SoldiersSession(SoldierTable table, Igi2SoldiersOption
         }
 
         Game.World.ObjectCollisionIndex? moving = build.Solids;
-        Igi2PlacedCarriers carriers = new(
-            solids,
-            moving is null ? null : placement => (moving.TryGetPose(placement, out Vector3d at, out Matrix3f turn), at, turn));
+        Igi2PlacedCarriers carriers = moving is null ? new(solids) : new(solids, moving);
         // The weapons lying about are I.G.I. 2's for I.G.I. 2's player to take, each where the mission's lay, which is taken out.
         if (prepared is not null && _options.Pickups.Value && played?.GunPickups is { } lying)
         {
